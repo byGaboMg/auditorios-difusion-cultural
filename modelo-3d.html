@@ -381,7 +381,12 @@ function buildA(){
   [[-W, -.262, 0], [-.262, -.14, 3], [-.14, .14, 0], [.14, .262, 3], [.262, W, 0]].forEach(([t1, t2, k0]) => {
     for (let k = k0; k < 11; k++) root.add(prism(sectorPts(upR(k) - .45, upR(k) + .45, t1, t2, 16), 0, upY(k), M.tier));
     if (k0 === 0){
-      root.add(prism(sectorPts(RP - .06, RP, t1 + (t1 > -W ? .004 : 0), t2 - (t2 < W ? .004 : 0), 16), 0, LAND + PAR, M.wood));
+      // Antepecho solo frente a las butacas de la fila I: los pasillos (junto al muro y entre bloques) quedan libres
+      const R = upR(0), m = .012;
+      const span = t1 === -.14 ? [-(up.AC[0] * sw / 2 / R + m), up.AC[0] * sw / 2 / R + m]
+        : t2 === W ? [.295 - m, .295 + up.AR[0] * sw / R + m]
+        : [-(.295 + up.AL[0] * sw / R + m), -(.295 - m)];
+      root.add(prism(sectorPts(RP - .06, RP, span[0], span[1], 12), 0, LAND + PAR, M.wood));
     } else {
       // Hueco del acceso público: escalera que baja del pasillo hasta la puerta
       const R1 = RP, R2 = upR(3) - .45, n = 8;
