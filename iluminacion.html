@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Editor de iluminación</title>
+<meta name="description" content="Acomodo visual de luminarias y barras de iluminación de los auditorios A y B.">
+<meta name="theme-color" content="#611232">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="ipn.png">
+<style>
+:root{
+  --brand:#611232; --gold:#bc955c; --nav:#393939; --band:#161616;
+  --bg:#f6f5f3; --surface:#ffffff; --surface-2:#f8f5f1; --ink:#1f1b19; --muted:#6f6762; --line:#e4ded6;
+  --accent:#611232; --accent-ink:#ffffff;
+  --canvas:#fbfaf7; --house:#f1ece4; --house-line:#b9aea2; --stage:#ead9c5; --stage-line:#a38363; --wall:#4a413b; --label:#5b524c;
+  --seat-muted:#e2dbd2; --eq-stroke:rgba(20,15,12,.55); --bar:#2b2623; --bar-sel:#f2b705; --sel:#f2b705;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#151312; --surface:#1e1b19; --surface-2:#252220; --ink:#efe9e4; --muted:#a59c95; --line:#36302c;
+    --accent:#d98aa6; --accent-ink:#2a0a17;
+    --canvas:#1a1817; --house:#272321; --house-line:#5d554e; --stage:#3b3027; --stage-line:#8e7258; --wall:#cfc6be; --label:#bdb3ab;
+    --seat-muted:#34302d; --eq-stroke:rgba(255,255,255,.55); --bar:#e6ddd4;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#151312; --surface:#1e1b19; --surface-2:#252220; --ink:#efe9e4; --muted:#a59c95; --line:#36302c;
+  --accent:#d98aa6; --accent-ink:#2a0a17;
+  --canvas:#1a1817; --house:#272321; --house-line:#5d554e; --stage:#3b3027; --stage-line:#8e7258; --wall:#cfc6be; --label:#bdb3ab;
+  --seat-muted:#34302d; --eq-stroke:rgba(255,255,255,.55); --bar:#e6ddd4;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Red Hat Display",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1400px;margin:0 auto;padding:0 16px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Encabezado institucional */
+.gbar{background:var(--brand);color:#fff;font-size:13px}
+.gbar-in{display:flex;justify-content:space-between;gap:12px;padding-top:8px;padding-bottom:8px}
+.gbar a{color:#fff;font-weight:700;text-decoration:none}
+.gbar a:hover{text-decoration:underline}
+.inst{background:#fff;border-bottom:1px solid #e6e2dc}
+.inst-in{display:flex;align-items:center;gap:14px;padding-top:10px;padding-bottom:10px}
+.inst img:first-child{height:48px;width:auto}
+.inst img:last-child{height:40px;width:auto}
+.inst-t{display:flex;flex-direction:column;line-height:1.2;color:#1f1b19}
+.inst-t b{font-size:16px;color:#611232}
+.inst-t span{font-size:13px;color:#6f6762}
+.inst-sep{width:1px;align-self:stretch;background:#d9cfc3;margin:4px}
+.band{background:var(--band);color:#fff;position:relative}
+.band::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--brand) 0 70%,var(--gold) 70% 100%)}
+.band-in{padding-top:14px;padding-bottom:16px}
+.band h1{margin:0;font-size:clamp(21px,2.6vw,28px);font-weight:700}
+.band p{margin:2px 0 0;color:rgba(255,255,255,.75);font-size:14px}
+.print-head,.print-title,.print-list{display:none}
+
+/* Barra de herramientas */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.seg{display:inline-flex;background:var(--nav);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;padding:7px 14px;border-radius:9px;font-weight:700;color:rgba(255,255,255,.82);white-space:nowrap}
+.seg button:hover{color:#fff}
+.seg button[aria-pressed="true"]{background:var(--brand);color:#fff;box-shadow:inset 0 -2px 0 var(--gold)}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-weight:700}
+.btn:hover:not(:disabled){border-color:var(--house-line)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:#c92a2a}
+.grow{flex:1}
+.status{font-size:13px;color:var(--muted)}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;align-items:start}
+.canvas-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0;position:sticky;top:10px}
+.canvas{position:relative;height:min(80vh,860px);min-height:440px;background:var(--canvas)}
+.canvas svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.canvas svg.grabbing{cursor:grabbing}
+.mode-bar .canvas svg,.mode-place .canvas svg{cursor:crosshair}
+.hint{position:absolute;left:12px;bottom:10px;right:12px;font-size:12.5px;color:var(--muted);pointer-events:none;display:flex;justify-content:flex-start}
+.hint span{background:var(--surface);border:1px solid var(--line);padding:4px 9px;border-radius:8px;opacity:.95}
+.mode-bar .hint span,.mode-place .hint span{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+
+aside{min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.card h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 12px;font-weight:800}
+.card h2::after{content:"";display:block;width:28px;height:2px;background:var(--gold);margin-top:6px}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row .btn{flex:1 1 auto}
+
+.pal{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.pal button{width:100%;display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:5px 8px}
+.pal button:hover{background:var(--surface-2)}
+.pal button[aria-pressed="true"]{border-color:var(--accent);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--accent)}
+.pal svg{width:34px;height:34px;display:block}
+.pal b{display:block;font-size:14px;line-height:1.25;font-weight:600}
+.pal small{display:block;font-size:12px;color:var(--muted)}
+.pal em{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums;min-width:22px;text-align:right}
+.pal em.zero{color:var(--muted);font-weight:500}
+
+.field{display:grid;gap:4px;margin:10px 0 0;font-size:13px;color:var(--muted)}
+.field select,.field input[type=text]{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 10px;color:var(--ink)}
+.field input[type=range]{width:100%;accent-color:var(--accent)}
+.field label{display:flex;justify-content:space-between}
+.field label b{color:var(--ink);font-variant-numeric:tabular-nums}
+.selname{font-size:20px;font-weight:800;line-height:1.15}
+.selmeta{color:var(--muted);font-size:13px;margin-top:2px}
+
+.bars{list-style:none;margin:0;padding:0;display:grid;gap:2px;max-height:330px;overflow:auto}
+.bars button{width:100%;display:flex;justify-content:space-between;gap:8px;background:none;border:0;border-radius:8px;padding:5px 8px;text-align:left;font-size:14px}
+.bars button:hover{background:var(--surface-2)}
+.bars button.on{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--accent);font-weight:700}
+.bars em{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* SVG */
+.house{fill:var(--house);stroke:var(--wall);stroke-width:.14;stroke-linejoin:round}
+.stage{fill:var(--stage);stroke:var(--stage-line);stroke-width:.06}
+.wall{stroke:var(--wall);stroke-width:.22;stroke-linecap:round}
+.pantalla{stroke:var(--ink);stroke-width:.16;stroke-linecap:round;opacity:.5}
+.pierna{stroke:var(--wall);stroke-width:.12;stroke-linecap:round}
+.parapet{fill:none;stroke:var(--house-line);stroke-width:.08}
+.feature{fill:var(--surface-2);stroke:var(--house-line);stroke-width:.06}
+.tread{fill:none;stroke:var(--house-line);stroke-width:.03}
+.pillar{fill:var(--wall)}
+.door{fill:none;stroke:var(--house-line);stroke-width:.04}
+.lbl{fill:var(--label);font-weight:700;letter-spacing:.06em}
+.lbl-s{fill:var(--muted);font-weight:600}
+.rowlbl{display:none}
+.tech-only,.normal-only{display:none}
+.seatm{fill:var(--seat-muted)}
+.bar{stroke:var(--bar);stroke-width:.11;stroke-linecap:round}
+.bar-hit{stroke:transparent;stroke-width:.7;stroke-linecap:round;cursor:move}
+.bar-g.sel .bar{stroke:var(--bar-sel);stroke-width:.16}
+.bar-lbl{fill:var(--ink);font-weight:700;paint-order:stroke;stroke:var(--canvas);stroke-width:.16;stroke-linejoin:round;pointer-events:none}
+.bar-lbl.dimm{fill:var(--muted);font-weight:600}
+.handle{fill:var(--surface);stroke:var(--bar-sel);stroke-width:.09;cursor:grab}
+.preview{stroke:var(--accent);stroke-width:.1;stroke-dasharray:.3 .2;stroke-linecap:round;pointer-events:none}
+.preview-t{fill:var(--accent);font-weight:800;paint-order:stroke;stroke:var(--canvas);stroke-width:.18;pointer-events:none}
+.dot{fill:var(--accent);pointer-events:none}
+.eq{cursor:grab}
+.eq .s{fill:var(--ec);stroke:var(--eq-stroke);stroke-width:.05;stroke-linejoin:round}
+.eq .w{fill:#fff;opacity:.9}
+.eq .wl{stroke:#fff;stroke-width:.05;opacity:.85}
+.eq .hit{fill:transparent}
+.eq .ring{fill:none;stroke:var(--sel);stroke-width:.12}
+.eq.free .s{stroke-dasharray:.1 .07}
+.eq:hover .s{stroke:var(--ink);stroke-width:.09}
+.dragging .eq{cursor:grabbing}
+
+.foot{background:var(--brand);color:#fff;margin-top:12px}
+.foot-in{padding-top:18px;padding-bottom:20px;font-size:13px}
+.foot p{margin:2px 0;color:rgba(255,255,255,.85)}
+
+@media (max-width: 960px){
+  .layout{grid-template-columns:1fr}
+  .canvas-card{position:static}
+  .canvas{height:64vh;min-height:360px}
+  .gbar-r{display:none}
+  .inst-t span{display:none}
+}
+@media (max-width: 560px){
+  .toolbar .status{flex-basis:100%}
+}
+
+/* Impresión */
+@media print{
+  @page{size:letter landscape;margin:10mm}
+  :root:not(#print){
+    --bg:#fff; --surface:#fff; --surface-2:#f6f4f1; --ink:#111; --muted:#555; --line:#cfc8bf; --accent:#611232;
+    --canvas:#fff; --house:#f3efe9; --house-line:#9c9084; --stage:#ead9c5; --stage-line:#8a6a4c; --wall:#2d2621; --label:#3d3530;
+    --seat-muted:#e9e4dd; --eq-stroke:rgba(20,15,12,.6); --bar:#2b2623; --bar-sel:#2b2623;
+    color-scheme: light;
+  }
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff;font-size:12px}
+  .gbar,.inst,.band,.toolbar,.hint,aside,.foot,.handle,.ring,.preview{display:none!important}
+  .print-head{display:flex;align-items:center;gap:14px;padding:0 0 8px;border-bottom:3px solid #611232}
+  .print-head img{height:54px;width:auto}
+  .print-head img:last-child{height:42px;margin-left:auto}
+  .print-head div{display:flex;flex-direction:column;line-height:1.25}
+  .print-head b{font-size:16px;color:#611232}
+  .print-head span{font-size:13px;font-weight:600}
+  .print-head small{font-size:11px;color:#555}
+  .print-title{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0 6px;border-bottom:1px solid #bc955c;margin-bottom:8px}
+  .print-title b{font-size:15px}
+  .print-title span{font-size:12px;color:#555}
+  .wrap{max-width:none;padding:0}
+  .layout{display:block}
+  .canvas-card{position:static;border:1px solid #cfc8bf;border-radius:8px}
+  .canvas{height:150mm;min-height:0;background:#fff}
+  .print-list{display:block;break-before:page}
+  .print-list h3{font-size:13px;color:#611232;margin:0 0 6px}
+  .print-list table{width:100%;border-collapse:collapse;font-size:11px}
+  .print-list th,.print-list td{border-bottom:1px solid #ddd;padding:3px 6px;text-align:left;vertical-align:top}
+  .print-list th{background:#f3efe9}
+  .print-list td.n{text-align:right;font-variant-numeric:tabular-nums;width:40px}
+  .print-list .tot{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;font-size:11px}
+}
+</style>
+</head>
+<body>
+<div class="gbar"><div class="wrap gbar-in"><a href="index.html">← Volver a los planos de los auditorios</a><span class="gbar-r">Dirección de Difusión Cultural · Apoyo Técnico y de Producción</span></div></div>
+<header class="inst"><div class="wrap inst-in">
+  <img src="ipn.png" alt="Instituto Politécnico Nacional" width="203" height="291">
+  <div class="inst-t"><b>Instituto Politécnico Nacional</b><span>“La Técnica al Servicio de la Patria”</span></div>
+  <span class="inst-sep" aria-hidden="true"></span>
+  <img src="difusion-cultural.png" alt="Dirección de Difusión Cultural" width="384" height="133">
+</div></header>
+<div class="band"><div class="wrap band-in"><h1>Editor de iluminación</h1><p>Arrastra las luminarias a las barras, agrega barras y guarda el acomodo real de cada auditorio</p></div></div>
+<div class="print-head" aria-hidden="true">
+  <img src="ipn.png" alt="" width="203" height="291">
+  <div><b>Instituto Politécnico Nacional</b><span>Dirección de Difusión Cultural</span><small>Apoyo Técnico y de Producción</small></div>
+  <img src="difusion-cultural.png" alt="" width="384" height="133">
+</div>
+<div class="print-title" id="printTitle"></div>
+
+<div class="wrap">
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Auditorio">
+      <button type="button" data-aud="A" aria-pressed="true">Auditorio A</button>
+      <button type="button" data-aud="B" aria-pressed="false">Auditorio B</button>
+    </div>
+    <div class="seg" role="group" aria-label="Herramienta">
+      <button type="button" data-mode="move" aria-pressed="true">Mover</button>
+      <button type="button" data-mode="bar" aria-pressed="false">+ Barra</button>
+    </div>
+    <button class="btn" id="undo" type="button" title="Deshacer (Ctrl+Z)">↶ Deshacer</button>
+    <button class="btn" id="redo" type="button" title="Rehacer (Ctrl+Y)">↷ Rehacer</button>
+    <button class="btn" id="zin" type="button" aria-label="Acercar">+</button>
+    <button class="btn" id="zout" type="button" aria-label="Alejar">−</button>
+    <button class="btn" id="zfit" type="button">Ajustar</button>
+    <span class="grow"></span>
+    <span class="status" id="status" role="status"></span>
+    <button class="btn pri" id="printBtn" type="button">Imprimir</button>
+  </div>
+
+  <main class="layout" id="layout">
+    <section class="canvas-card" aria-label="Plano de iluminación">
+      <div class="canvas" id="canvas">
+        <svg id="plan" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="Plano de iluminación editable"></svg>
+        <div class="hint"><span id="hint"></span></div>
+      </div>
+    </section>
+
+    <aside>
+      <section class="card" id="selCard"></section>
+      <section class="card">
+        <h2>Luminarias</h2>
+        <ul class="pal" id="pal"></ul>
+        <p class="note">Elige una luminaria y toca el plano para colocarla; si la sueltas cerca de una barra se engancha a ella. Puedes colocar varias seguidas.</p>
+      </section>
+      <section class="card">
+        <h2 id="barsTitle">Barras</h2>
+        <ul class="bars" id="barList"></ul>
+        <p class="note">Usa «+ Barra» y toca el inicio y el final. Selecciona una barra para moverla, estirarla desde sus extremos o cambiarle el nombre.</p>
+      </section>
+      <section class="card">
+        <h2>Guardar y compartir</h2>
+        <p class="note" style="margin-top:0">El acomodo se guarda solo en este navegador. Para pasarlo a otra computadora o compartirlo, expórtalo como archivo.</p>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="exportBtn" type="button">Exportar archivo</button>
+          <button class="btn" id="importBtn" type="button">Importar archivo</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button class="btn danger" id="resetBtn" type="button">Volver al acomodo del plano</button>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Atajos</h2>
+        <p class="note" style="margin-top:0"><b>Supr</b> elimina lo seleccionado · <b>R</b> / <b>Mayús+R</b> gira 15° · <b>D</b> duplica · <b>Esc</b> cancela · <b>Ctrl+Z</b> deshace · rueda o pellizco para zoom · arrastra el fondo para moverte por el plano.</p>
+      </section>
+    </aside>
+  </main>
+  <section class="print-list" id="printList"></section>
+</div>
+<footer class="foot"><div class="wrap foot-in">
+  <p><b>Instituto Politécnico Nacional · Dirección de Difusión Cultural</b></p>
+  <p>El acomodo inicial sale del plano «Sistema de iluminación» de cada auditorio. Posiciones esquemáticas sobre la planta (esc. 1:100).</p>
+</div></footer>
+
+<noscript><p class="wrap">Esta página necesita JavaScript.</p></noscript>
+<script src="planos.js?v=1"></script>
+<script>
+"use strict";
+const LIGHT_TYPES = ["TVL", "ORQ", "PHX", "SPAR", "SIX", "QW7", "BSW", "CUE", "ICHIP", "ENC", "HEX", "UB9"];
+const SNAP = .6;            // distancia (m) para engancharse a una barra
+const KEY = k => "ddc-iluminacion-v1-" + k;
+const plan = document.getElementById("plan"), canvasBox = document.getElementById("canvas");
+const $ = id => document.getElementById(id);
+
+const st = {aud: /^#B/i.test(location.hash) ? "B" : "A", mode: "move", placeType: null, sel: null, barStart: null, data: {}, undo: [], redo: []};
+let vb = null, gBars = null, gFx = null, gLbl = null, gOver = null;
+
+/* ---------------- Datos ---------------- */
+const uid = p => p + Math.random().toString(36).slice(2, 8);
+function project(b, x, d){
+  const vx = b.x2 - b.x1, vd = b.d2 - b.d1, L2 = vx * vx + vd * vd || 1e-9;
+  const t = Math.max(0, Math.min(1, ((x - b.x1) * vx + (d - b.d1) * vd) / L2));
+  const px = b.x1 + vx * t, pd = b.d1 + vd * t;
+  return {t, x: px, d: pd, dist: Math.hypot(x - px, d - pd)};
+}
+function nearestBar(bars, x, d, max){
+  let best = null;
+  for (const b of bars){ const p = project(b, x, d); if (p.dist <= max && (!best || p.dist < best.p.dist)) best = {b, p}; }
+  return best;
+}
+const barLen = b => Math.hypot(b.x2 - b.x1, b.d2 - b.d1);
+const isVertical = b => Math.abs(b.d2 - b.d1) > Math.abs(b.x2 - b.x1);
+function defaults(k){
+  const M = MODELS[k];
+  const bars = M.bars.map(b => ({id: uid("b"), name: b.name, x1: b.x1, d1: b.d1, x2: b.x2, d2: b.d2}));
+  const fx = M.luces.map(it => {
+    const o = {id: uid("f"), type: it.type, x: it.x, d: it.d, rot: Math.round(eqRot(it)), bar: null};
+    const n = nearestBar(bars, it.x, it.d, .5);
+    if (n){ o.bar = n.b.id; o.x = n.p.x; o.d = n.p.d; }
+    return o;
+  });
+  return {bars, fx};
+}
+function valid(o){
+  return o && Array.isArray(o.bars) && Array.isArray(o.fx) &&
+    o.bars.every(b => b && typeof b.id === "string" && [b.x1, b.d1, b.x2, b.d2].every(Number.isFinite)) &&
+    o.fx.every(it => it && typeof it.id === "string" && EQ[it.type] && Number.isFinite(it.x) && Number.isFinite(it.d));
+}
+function load(k){
+  try { const o = JSON.parse(localStorage.getItem(KEY(k))); if (valid(o)) return o; } catch (e) {}
+  return defaults(k);
+}
+let saveTimer = null;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(KEY(st.aud), JSON.stringify(D())); setStatus("Guardado en este navegador"); }
+    catch (e) { setStatus("No se pudo guardar en este navegador; exporta el archivo para no perder el acomodo"); }
+  }, 250);
+}
+const D = () => st.data[st.aud] || (st.data[st.aud] = load(st.aud));
+const snap = () => JSON.stringify(D());
+function commit(before){
+  st.undo.push(before); if (st.undo.length > 80) st.undo.shift();
+  st.redo = []; save(); updateUndo();
+}
+function restore(json){ st.data[st.aud] = JSON.parse(json); }
+function undo(){ if (!st.undo.length) return; st.redo.push(snap()); restore(st.undo.pop()); afterHistory(); }
+function redo(){ if (!st.redo.length) return; st.undo.push(snap()); restore(st.redo.pop()); afterHistory(); }
+function afterHistory(){
+  const d = D();
+  if (st.sel && !(d.fx.some(x => x.id === st.sel.id) || d.bars.some(x => x.id === st.sel.id))) st.sel = null;
+  save(); renderAll(); updateUndo();
+}
+function updateUndo(){ $("undo").disabled = !st.undo.length; $("redo").disabled = !st.redo.length; }
+let statusTimer = null;
+function setStatus(s){ const e = $("status"); e.textContent = s; clearTimeout(statusTimer); statusTimer = setTimeout(() => e.textContent = "", 2600); }
+
+/* ---------------- Dibujo ---------------- */
+const M = () => MODELS[st.aud];
+const sc = () => M().eqScale;
+function renderBase(){
+  plan.textContent = "";
+  const m = M();
+  const gB = el("g", null, plan); m.drawBase(gB);
+  const gS = el("g", null, plan);
+  m.seats.forEach(s => { if (s.sec !== "SR") el("rect", {class: "seatm", x: -.2, y: -.18, width: .4, height: .36, rx: .07, transform: `translate(${f(s.x)} ${f(-s.d)}) rotate(${f(s.rot)})`}, gS); });
+  m.drawLabels(el("g", null, plan));
+  gBars = el("g", null, plan);
+  gFx = el("g", null, plan);
+  gLbl = el("g", {"pointer-events": "none"}, plan);
+  gOver = el("g", null, plan);
+}
+// Etiqueta de la barra: en las verticales, girada y del lado de afuera; en las demás, sobre el extremo izquierdo
+function barLabel(g, b, cls){
+  const fs0 = .3 * Math.max(1, sc() * .78), fs = fs0;
+  if (isVertical(b)){
+    const mx = (b.x1 + b.x2) / 2, md = (b.d1 + b.d2) / 2, s = mx > .01 ? 1 : -1;
+    const fs = Math.max(.16, Math.min(fs0, .95 * barLen(b) / (Math.max(1, b.name.length) * .56)));
+    const ang = Math.atan2(-(b.d2 - b.d1), b.x2 - b.x1) * 180 / Math.PI;
+    let a = ang; if (a > 90) a -= 180; if (a <= -90) a += 180;
+    const tg = el("g", {transform: `translate(${f(mx + s * (.42 + fs * .4))} ${f(-md)}) rotate(${f(a)})`}, g);
+    const t = el("text", {class: cls, "font-size": f(fs), "text-anchor": "middle", y: f(fs * .35)}, tg); t.textContent = b.name;
+    return;
+  }
+  const left = b.x1 < b.x2 ? [b.x1, b.d1, b.x2, b.d2] : [b.x2, b.d2, b.x1, b.d1];
+  const ang = Math.atan2(-(left[3] - left[1]), left[2] - left[0]) * 180 / Math.PI;
+  const tg = el("g", {transform: `translate(${f(left[0] + .12)} ${f(-left[1])}) rotate(${f(ang)})`}, g);
+  const t = el("text", {class: cls, "font-size": f(fs), "text-anchor": "start", y: f(-.38 * Math.max(1, sc() * .8))}, tg); t.textContent = b.name;
+}
+function renderBars(){
+  gBars.textContent = ""; gLbl.textContent = "";
+  const d = D(), counts = {};
+  d.fx.forEach(it => { if (it.bar) counts[it.bar] = (counts[it.bar] || 0) + 1; });
+  d.bars.forEach(b => {
+    const on = st.sel && st.sel.kind === "bar" && st.sel.id === b.id;
+    const g = el("g", {class: "bar-g" + (on ? " sel" : ""), "data-bar": b.id}, gBars);
+    el("line", {class: "bar", x1: f(b.x1), y1: f(-b.d1), x2: f(b.x2), y2: f(-b.d2)}, g);
+    el("line", {class: "bar-hit", x1: f(b.x1), y1: f(-b.d1), x2: f(b.x2), y2: f(-b.d2)}, g);
+    barLabel(gLbl, b, "bar-lbl" + (counts[b.id] ? "" : " dimm"));
+    if (on) [[b.x1, b.d1, 1], [b.x2, b.d2, 2]].forEach(([x, dd, n]) => el("circle", {class: "handle", cx: f(x), cy: f(-dd), r: .3, "data-handle": n, "data-bar": b.id}, g));
+  });
+}
+function drawFx(g, it){
+  const T = EQ[it.type];
+  const on = st.sel && st.sel.kind === "fx" && st.sel.id === it.id;
+  const eg = el("g", {class: "eq" + (it.bar ? "" : " free"), "data-fx": it.id, transform: `translate(${f(it.x)} ${f(-it.d)}) rotate(${f(it.rot || 0)}) scale(${sc()})`}, g);
+  eg.style.setProperty("--ec", T.color);
+  el("circle", {class: "hit", r: .5}, eg);
+  if (on) el("circle", {class: "ring", r: T.shape === "bigrect" ? .7 : .55}, eg);
+  SHAPES[T.shape](eg);
+  const t = el("title", null, eg); t.textContent = T.name + (T.model ? " · " + T.model : "");
+  return eg;
+}
+function renderFx(){
+  gFx.textContent = "";
+  D().fx.forEach(it => drawFx(gFx, it));
+}
+function icon(type){
+  const T = EQ[type];
+  return `<svg viewBox="-.75 -.75 1.5 1.5" aria-hidden="true" style="--ec:${T.color}"><g class="eq" transform="scale(${T.shape === "bigrect" ? 1.2 : 1.4})">${shapeMarkup(T.shape)}</g></svg>`;
+}
+const shapeCache = {};
+function shapeMarkup(shape){
+  if (shapeCache[shape]) return shapeCache[shape];
+  const g = document.createElementNS(NS, "g"); SHAPES[shape](g);
+  return shapeCache[shape] = g.innerHTML;
+}
+function renderPalette(){
+  const counts = {};
+  D().fx.forEach(it => counts[it.type] = (counts[it.type] || 0) + 1);
+  const types = LIGHT_TYPES.filter(k => EQ[k]).sort((a, b) => (counts[b] ? 1 : 0) - (counts[a] ? 1 : 0));
+  $("pal").innerHTML = types.map(k => `<li><button type="button" data-type="${k}" aria-pressed="${st.mode === "place" && st.placeType === k}">${icon(k)}<span><b>${esc(EQ[k].name)}</b>${EQ[k].model ? `<small>${esc(EQ[k].model)}</small>` : ""}</span><em class="${counts[k] ? "" : "zero"}">${counts[k] || 0}</em></button></li>`).join("");
+}
+function renderBarList(){
+  const d = D(), counts = {};
+  d.fx.forEach(it => { if (it.bar) counts[it.bar] = (counts[it.bar] || 0) + 1; });
+  const free = d.fx.filter(it => !it.bar).length;
+  $("barsTitle").textContent = `Barras · ${d.bars.length}`;
+  $("barList").innerHTML = d.bars.map(b => `<li><button type="button" data-bar="${b.id}" class="${st.sel && st.sel.id === b.id ? "on" : ""}"><span>${esc(b.name)}</span><em>${counts[b.id] || 0} · ${fmt(barLen(b), 1)} m</em></button></li>`).join("") +
+    (free ? `<li><button type="button" disabled><span>Sin barra (sueltas)</span><em>${free}</em></button></li>` : "");
+}
+function renderSel(){
+  const box = $("selCard"), d = D();
+  if (st.sel && st.sel.kind === "fx"){
+    const it = d.fx.find(x => x.id === st.sel.id);
+    if (it){
+      const b = d.bars.find(x => x.id === it.bar), T = EQ[it.type];
+      box.innerHTML = `<h2>Luminaria seleccionada</h2>
+        <div class="selname">${esc(T.name)}</div><div class="selmeta">${T.model ? esc(T.model) + " · " : ""}${b ? "en " + esc(b.name) : "suelta (sin barra)"}</div>
+        <div class="field"><span>Tipo</span><select id="fxType">${LIGHT_TYPES.filter(k => EQ[k]).map(k => `<option value="${k}"${k === it.type ? " selected" : ""}>${esc(EQ[k].name)}${EQ[k].model ? " · " + esc(EQ[k].model) : ""}</option>`).join("")}</select></div>
+        <div class="field"><label for="fxRot">Orientación <b id="fxRotV">${Math.round(it.rot || 0)}°</b></label><input id="fxRot" type="range" min="-180" max="180" step="5" value="${Math.round(it.rot || 0)}"></div>
+        <div class="row" style="margin-top:10px"><button class="btn" type="button" data-rot="-15">↺ 15°</button><button class="btn" type="button" data-rot="15">↻ 15°</button><button class="btn" type="button" id="fxAim">Hacia el escenario</button></div>
+        <div class="row" style="margin-top:6px"><button class="btn" type="button" id="fxDup">Duplicar</button><button class="btn danger" type="button" id="fxDel">Eliminar</button></div>`;
+      $("fxType").addEventListener("change", e => mutate(() => { it.type = e.target.value; }));
+      const r = $("fxRot"); let before = null;
+      r.addEventListener("pointerdown", () => before = snap());
+      r.addEventListener("input", () => { it.rot = +r.value; $("fxRotV").textContent = r.value + "°"; renderFx(); });
+      r.addEventListener("change", () => { commit(before || snap()); before = null; });
+      box.querySelectorAll("[data-rot]").forEach(bt => bt.addEventListener("click", () => mutate(() => { it.rot = norm((it.rot || 0) + +bt.dataset.rot); })));
+      $("fxAim").addEventListener("click", () => mutate(() => { it.rot = aimRot(it, b); }));
+      $("fxDup").addEventListener("click", duplicateSel);
+      $("fxDel").addEventListener("click", deleteSel);
+      return;
+    }
+  }
+  if (st.sel && st.sel.kind === "bar"){
+    const b = d.bars.find(x => x.id === st.sel.id);
+    if (b){
+      const on = d.fx.filter(it => it.bar === b.id);
+      box.innerHTML = `<h2>Barra seleccionada</h2>
+        <div class="field" style="margin-top:0"><span>Nombre</span><input type="text" id="barName" value="${esc(b.name)}" maxlength="40"></div>
+        <div class="selmeta" style="margin-top:8px">${fmt(barLen(b), 2)} m · ${on.length} luminaria${on.length === 1 ? "" : "s"}</div>
+        <div class="row" style="margin-top:10px"><button class="btn" type="button" id="barSpread"${on.length < 2 ? " disabled" : ""}>Repartir parejo</button><button class="btn" type="button" id="barAim"${on.length ? "" : " disabled"}>Orientar al escenario</button></div>
+        <div class="row" style="margin-top:6px"><button class="btn" type="button" id="barDup">Duplicar barra</button><button class="btn danger" type="button" id="barDel">Eliminar barra</button></div>
+        <p class="note">Arrastra la barra para moverla con sus luminarias o sus extremos para estirarla. Al eliminarla, sus luminarias quedan sueltas.</p>`;
+      const nm = $("barName"); let before = null;
+      nm.addEventListener("focus", () => before = snap());
+      nm.addEventListener("input", () => { b.name = nm.value.trim() || "Barra"; renderBars(); renderBarList(); });
+      nm.addEventListener("change", () => { if (before) commit(before); before = null; });
+      $("barSpread").addEventListener("click", () => mutate(() => {
+        const L = on.map(it => ({it, t: project(b, it.x, it.d).t})).sort((p, q) => p.t - q.t), n = L.length;
+        L.forEach((p, i) => { const t = (i + .5) / n; p.it.x = b.x1 + (b.x2 - b.x1) * t; p.it.d = b.d1 + (b.d2 - b.d1) * t; });
+      }));
+      $("barAim").addEventListener("click", () => mutate(() => on.forEach(it => it.rot = aimRot(it, b))));
+      $("barDup").addEventListener("click", () => mutate(() => {
+        const off = isVertical(b) ? [.8 * Math.sign(b.x1 || 1) * -1, 0] : [0, .8];
+        const nb = {id: uid("b"), name: b.name + " (copia)", x1: b.x1 + off[0], d1: b.d1 + off[1], x2: b.x2 + off[0], d2: b.d2 + off[1]};
+        d.bars.push(nb);
+        on.forEach(it => d.fx.push(Object.assign({}, it, {id: uid("f"), bar: nb.id, x: it.x + off[0], d: it.d + off[1]})));
+        st.sel = {kind: "bar", id: nb.id};
+      }));
+      $("barDel").addEventListener("click", deleteSel);
+      return;
+    }
+  }
+  const n = d.fx.length;
+  box.innerHTML = `<h2>${esc(M().title)}</h2><div class="selname">${n} luminaria${n === 1 ? "" : "s"}</div><div class="selmeta">${d.bars.length} barras · ${d.fx.filter(it => !it.bar).length} sueltas</div>
+    <p class="note">Toca una luminaria o una barra para editarla. Arrástralas para acomodarlas; las luminarias se enganchan a la barra más cercana.</p>`;
+}
+function renderPrint(){
+  const d = D(), m = M();
+  const date = new Date().toLocaleDateString("es-MX", {day: "numeric", month: "long", year: "numeric"});
+  $("printTitle").innerHTML = `<b>${esc(m.title)} ${esc(m.full)}</b><span>Acomodo de iluminación · ${d.fx.length} luminarias · ${date}</span>`;
+  const rows = d.bars.map(b => {
+    const c = {}; d.fx.filter(it => it.bar === b.id).forEach(it => c[it.type] = (c[it.type] || 0) + 1);
+    const n = Object.values(c).reduce((a, x) => a + x, 0);
+    return `<tr><td>${esc(b.name)}</td><td>${Object.keys(c).map(k => `${c[k]} × ${esc(EQ[k].name)}`).join(" · ") || "—"}</td><td class="n">${n}</td></tr>`;
+  });
+  const freeC = {}; d.fx.filter(it => !it.bar).forEach(it => freeC[it.type] = (freeC[it.type] || 0) + 1);
+  if (Object.keys(freeC).length) rows.push(`<tr><td>Sin barra</td><td>${Object.keys(freeC).map(k => `${freeC[k]} × ${esc(EQ[k].name)}`).join(" · ")}</td><td class="n">${Object.values(freeC).reduce((a, x) => a + x, 0)}</td></tr>`);
+  const tot = {}; d.fx.forEach(it => tot[it.type] = (tot[it.type] || 0) + 1);
+  $("printList").innerHTML = `<h3>Luminarias por barra · ${esc(m.title)}</h3><table><thead><tr><th>Barra</th><th>Luminarias</th><th class="n">Total</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+    <div class="tot">${Object.keys(tot).map(k => `<span><b>${tot[k]}</b> ${esc(EQ[k].name)}${EQ[k].model ? " (" + esc(EQ[k].model) + ")" : ""}</span>`).join("")}</div>`;
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+const norm = a => { a = ((a + 180) % 360 + 360) % 360 - 180; return Math.round(a); };
+function aimRot(it, b){
+  // Hacia el escenario: en barras laterales apunta al eje de la sala; en las demás, de frente al escenario
+  if (b && isVertical(b)) return Math.round(eqRot({x: it.x, d: it.d, aim: [0, it.d]}));
+  return 0;
+}
+function renderHint(){
+  const h = st.mode === "bar" ? (st.barStart ? "Toca el final de la barra · Esc para cancelar" : "Toca donde empieza la nueva barra")
+    : st.mode === "place" ? `Toca el plano para colocar: ${EQ[st.placeType].name} · Esc para terminar`
+    : "Arrastra luminarias y barras · arrastra el fondo para moverte · rueda o pellizco para zoom";
+  $("hint").textContent = h;
+  document.body.classList.toggle("mode-bar", st.mode === "bar");
+  document.body.classList.toggle("mode-place", st.mode === "place");
+  document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === st.mode || (st.mode === "place" && b.dataset.mode === "move" && false))));
+}
+function renderSide(){ renderSel(); renderPalette(); renderBarList(); renderHint(); renderPrint(); }
+function renderAll(){ renderBars(); renderFx(); renderSide(); }
+function mutate(fn){ const before = snap(); fn(); commit(before); renderAll(); }
+
+/* ---------------- Acciones ---------------- */
+function setMode(m, type){
+  st.mode = m; st.placeType = m === "place" ? type : null; st.barStart = null;
+  gOver.textContent = "";
+  renderSide();
+}
+function deleteSel(){
+  if (!st.sel) return;
+  const d = D(), s = st.sel;
+  mutate(() => {
+    if (s.kind === "fx") d.fx = d.fx.filter(x => x.id !== s.id);
+    else { d.bars = d.bars.filter(x => x.id !== s.id); d.fx.forEach(x => { if (x.bar === s.id) x.bar = null; }); }
+    st.data[st.aud] = d; st.sel = null;
+  });
+}
+function duplicateSel(){
+  if (!st.sel || st.sel.kind !== "fx") return;
+  const d = D(), it = d.fx.find(x => x.id === st.sel.id); if (!it) return;
+  mutate(() => {
+    const b = d.bars.find(x => x.id === it.bar);
+    let x = it.x + .6, dd = it.d;
+    if (b){ const L = barLen(b) || 1, t = Math.min(1, project(b, it.x, it.d).t + .6 / L); x = b.x1 + (b.x2 - b.x1) * t; dd = b.d1 + (b.d2 - b.d1) * t; }
+    const n = Object.assign({}, it, {id: uid("f"), x, d: dd});
+    d.fx.push(n); st.sel = {kind: "fx", id: n.id};
+  });
+}
+function placeAt(type, x, d){
+  const data = D(), n = nearestBar(data.bars, x, d, SNAP);
+  const it = {id: uid("f"), type, x: n ? n.p.x : x, d: n ? n.p.d : d, rot: 0, bar: n ? n.b.id : null};
+  it.rot = aimRot(it, n && n.b);
+  mutate(() => { data.fx.push(it); st.sel = {kind: "fx", id: it.id}; });
+}
+const r1 = v => Math.round(v * 10) / 10;
+function barEnd(start, x, d, free){
+  // Ajusta a 10 cm y endereza a horizontal / vertical si casi lo es
+  let X = r1(x), Dd = r1(d);
+  if (!free){
+    const dx = X - start[0], dd = Dd - start[1], a = Math.abs(Math.atan2(dd, dx) * 180 / Math.PI);
+    if (a < 7 || a > 173) Dd = start[1];
+    else if (Math.abs(a - 90) < 7) X = start[0];
+  }
+  return [X, Dd];
+}
+function drawPreview(x, d, free){
+  gOver.textContent = "";
+  if (st.mode !== "bar" || !st.barStart) return;
+  const [X, Dd] = barEnd(st.barStart, x, d, free);
+  el("line", {class: "preview", x1: f(st.barStart[0]), y1: f(-st.barStart[1]), x2: f(X), y2: f(-Dd)}, gOver);
+  el("circle", {class: "dot", cx: f(st.barStart[0]), cy: f(-st.barStart[1]), r: .14}, gOver);
+  txt(gOver, X, Dd + .35, fmt(Math.hypot(X - st.barStart[0], Dd - st.barStart[1]), 2) + " m", .38, "preview-t");
+}
+function addBar(a, b){
+  const data = D();
+  if (Math.hypot(b[0] - a[0], b[1] - a[1]) < .3){ setStatus("La barra es muy corta"); return; }
+  const nb = {id: uid("b"), name: "Barra " + (data.bars.length + 1), x1: a[0], d1: a[1], x2: b[0], d2: b[1]};
+  mutate(() => { data.bars.push(nb); st.sel = {kind: "bar", id: nb.id}; });
+  setMode("move");
+}
+
+/* ---------------- Vista: zoom y desplazamiento ---------------- */
+function setVB(v){ vb = v; plan.setAttribute("viewBox", `${f(v.x)} ${f(v.y)} ${f(v.w)} ${f(v.h)}`); }
+function fit(){ const v = M().viewBox; setVB({x: v.x, y: v.y, w: v.w, h: v.h}); }
+function toWorld(cx, cy){ const pt = plan.createSVGPoint(); pt.x = cx; pt.y = cy; const p = pt.matrixTransform(plan.getScreenCTM().inverse()); return [p.x, -p.y]; }
+function zoomAround(factor, cx, cy){
+  const r = plan.getBoundingClientRect();
+  if (cx == null){ cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+  const [wx, wd] = toWorld(cx, cy), wy = -wd;
+  const w = Math.min(160, Math.max(3, vb.w / factor)), h = vb.h * w / vb.w;
+  setVB({x: wx - (wx - vb.x) * w / vb.w, y: wy - (wy - vb.y) * h / vb.h, w, h});
+}
+function pxScale(){ const r = plan.getBoundingClientRect(); return Math.max(vb.w / r.width, vb.h / r.height); }
+
+/* ---------------- Puntero ---------------- */
+const ptrs = new Map();
+let act = null, pinch = null;
+function hitOf(e){
+  const t = e.target;
+  const h = t.closest && t.closest("[data-handle]"); if (h) return {kind: "handle", bar: h.dataset.bar, n: +h.dataset.handle};
+  const fx = t.closest && t.closest("[data-fx]"); if (fx) return {kind: "fx", id: fx.dataset.fx};
+  const b = t.closest && t.closest(".bar-hit"); if (b) return {kind: "bar", id: b.parentNode.dataset.bar};
+  return null;
+}
+plan.addEventListener("pointerdown", e => {
+  if (e.button > 0) return;
+  plan.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (ptrs.size === 2){
+    if (act && act.moved && act.before) { restore(act.before); renderAll(); }
+    act = null;
+    const [a, b] = [...ptrs.values()];
+    pinch = {dist: Math.hypot(a.x - b.x, a.y - b.y)};
+    return;
+  }
+  const [wx, wd] = toWorld(e.clientX, e.clientY);
+  const hit = st.mode === "move" ? hitOf(e) : null;
+  act = {sx: e.clientX, sy: e.clientY, wx, wd, hit, moved: false, before: snap(), vb0: Object.assign({}, vb)};
+  const d = D();
+  if (hit && hit.kind === "fx"){ const it = d.fx.find(x => x.id === hit.id); act.off = [it.x - wx, it.d - wd]; act.it = it; }
+  if (hit && (hit.kind === "bar" || hit.kind === "handle")){
+    const b = d.bars.find(x => x.id === (hit.bar || hit.id)); act.b = b; act.b0 = Object.assign({}, b);
+    act.on = d.fx.filter(it => it.bar === b.id).map(it => ({it, x: it.x, d: it.d, t: project(b, it.x, it.d).t}));
+  }
+});
+plan.addEventListener("pointermove", e => {
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (pinch && ptrs.size === 2){
+    const [a, b] = [...ptrs.values()], dist = Math.hypot(a.x - b.x, a.y - b.y);
+    zoomAround(dist / pinch.dist, (a.x + b.x) / 2, (a.y + b.y) / 2); pinch.dist = dist; return;
+  }
+  const [wx, wd] = toWorld(e.clientX, e.clientY);
+  if (st.mode === "bar") drawPreview(wx, wd, e.altKey);
+  if (!act) return;
+  if (!act.moved && Math.hypot(e.clientX - act.sx, e.clientY - act.sy) < 4) return;
+  act.moved = true;
+  const h = act.hit;
+  if (st.mode !== "move" || !h){
+    if (st.mode === "move" || st.mode === "place" || st.mode === "bar"){
+      const s = pxScale();
+      setVB({x: act.vb0.x - (e.clientX - act.sx) * s, y: act.vb0.y - (e.clientY - act.sy) * s, w: vb.w, h: vb.h});
+      plan.classList.add("grabbing");
+    }
+    return;
+  }
+  document.body.classList.add("dragging");
+  if (h.kind === "fx"){
+    const it = act.it, x = wx + act.off[0], d = wd + act.off[1];
+    const n = e.altKey ? null : nearestBar(D().bars, x, d, SNAP);
+    if (n){ it.x = n.p.x; it.d = n.p.d; it.bar = n.b.id; } else { it.x = x; it.d = d; it.bar = null; }
+    st.sel = {kind: "fx", id: it.id};
+    renderFx();
+  } else if (h.kind === "bar"){
+    const dx = r1(wx - act.wx), dd = r1(wd - act.wd), b = act.b, b0 = act.b0;
+    b.x1 = b0.x1 + dx; b.x2 = b0.x2 + dx; b.d1 = b0.d1 + dd; b.d2 = b0.d2 + dd;
+    act.on.forEach(o => { o.it.x = o.x + dx; o.it.d = o.d + dd; });
+    st.sel = {kind: "bar", id: b.id};
+    renderBars(); renderFx();
+  } else if (h.kind === "handle"){
+    const b = act.b, other = h.n === 1 ? [b.x2, b.d2] : [b.x1, b.d1];
+    const [X, Dd] = barEnd(other, wx, wd, e.altKey);
+    if (h.n === 1){ b.x1 = X; b.d1 = Dd; } else { b.x2 = X; b.d2 = Dd; }
+    act.on.forEach(o => { o.it.x = b.x1 + (b.x2 - b.x1) * o.t; o.it.d = b.d1 + (b.d2 - b.d1) * o.t; });
+    renderBars(); renderFx();
+  }
+});
+function endPtr(e){
+  ptrs.delete(e.pointerId);
+  if (ptrs.size < 2) pinch = null;
+  if (!act || ptrs.size) { if (!ptrs.size) act = null; return; }
+  const a = act; act = null;
+  plan.classList.remove("grabbing"); document.body.classList.remove("dragging");
+  if (e.type === "pointercancel"){ if (a.moved && a.hit) { restore(a.before); renderAll(); } return; }
+  if (a.moved){
+    if (a.hit && st.mode === "move"){ commit(a.before); renderAll(); }
+    return;
+  }
+  // Toque sin arrastre
+  if (st.mode === "place"){ placeAt(st.placeType, a.wx, a.wd); return; }
+  if (st.mode === "bar"){
+    if (!st.barStart){ st.barStart = [r1(a.wx), r1(a.wd)]; renderHint(); drawPreview(a.wx, a.wd, e.altKey); }
+    else addBar(st.barStart, barEnd(st.barStart, a.wx, a.wd, e.altKey));
+    return;
+  }
+  const h = a.hit;
+  st.sel = h ? (h.kind === "fx" ? {kind: "fx", id: h.id} : {kind: "bar", id: h.bar || h.id}) : null;
+  renderBars(); renderFx(); renderSide();
+}
+plan.addEventListener("pointerup", endPtr);
+plan.addEventListener("pointercancel", endPtr);
+plan.addEventListener("wheel", e => { e.preventDefault(); zoomAround(Math.exp(-e.deltaY * .0015), e.clientX, e.clientY); }, {passive: false});
+
+/* ---------------- Controles ---------------- */
+document.querySelectorAll("[data-aud]").forEach(b => b.addEventListener("click", () => switchAud(b.dataset.aud)));
+document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+$("pal").addEventListener("click", e => {
+  const b = e.target.closest("[data-type]"); if (!b) return;
+  if (st.mode === "place" && st.placeType === b.dataset.type) setMode("move"); else setMode("place", b.dataset.type);
+});
+$("barList").addEventListener("click", e => {
+  const b = e.target.closest("[data-bar]"); if (!b) return;
+  st.sel = {kind: "bar", id: b.dataset.bar}; renderBars(); renderSide();
+});
+$("undo").addEventListener("click", undo);
+$("redo").addEventListener("click", redo);
+$("zin").addEventListener("click", () => zoomAround(1.35));
+$("zout").addEventListener("click", () => zoomAround(1 / 1.35));
+$("zfit").addEventListener("click", fit);
+$("printBtn").addEventListener("click", () => window.print());
+let vbBeforePrint = null;
+window.addEventListener("beforeprint", () => { renderPrint(); vbBeforePrint = vb; fit(); st._sel = st.sel; st.sel = null; renderBars(); renderFx(); });
+window.addEventListener("afterprint", () => { st.sel = st._sel; if (vbBeforePrint) setVB(vbBeforePrint); renderBars(); renderFx(); });
+$("exportBtn").addEventListener("click", () => {
+  const out = {app: "ddc-iluminacion", version: 1, auditorio: st.aud, fecha: new Date().toISOString(), data: D()};
+  const blob = new Blob([JSON.stringify(out, null, 1)], {type: "application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `iluminacion-auditorio-${st.aud}-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  setStatus("Archivo exportado");
+});
+$("importBtn").addEventListener("click", () => $("importFile").click());
+$("importFile").addEventListener("change", async e => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file) return;
+  try {
+    const o = JSON.parse(await file.text()), data = o && o.data ? o.data : o;
+    if (!valid(data)) throw new Error("formato");
+    const k = o.auditorio === "A" || o.auditorio === "B" ? o.auditorio : st.aud;
+    if (k !== st.aud) switchAud(k);
+    mutate(() => { st.data[st.aud] = data; st.sel = null; });
+    setStatus(`Acomodo importado (Auditorio ${k})`);
+  } catch (err) { setStatus("Ese archivo no es un acomodo de iluminación válido"); }
+});
+$("resetBtn").addEventListener("click", () => {
+  if (!confirm(`¿Regresar el Auditorio ${st.aud} al acomodo del plano original? Puedes deshacerlo con «Deshacer».`)) return;
+  mutate(() => { st.data[st.aud] = defaults(st.aud); st.sel = null; });
+});
+document.addEventListener("keydown", e => {
+  if (e.target.closest && e.target.closest("input,select,textarea")) return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === "z" && !e.shiftKey){ e.preventDefault(); undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && (k === "y" || (k === "z" && e.shiftKey))){ e.preventDefault(); redo(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === "escape"){ if (st.mode !== "move") setMode("move"); else { st.sel = null; renderAll(); } }
+  else if (k === "delete" || k === "backspace"){ if (st.sel){ e.preventDefault(); deleteSel(); } }
+  else if (k === "d"){ duplicateSel(); }
+  else if (k === "r" && st.sel && st.sel.kind === "fx"){
+    const it = D().fx.find(x => x.id === st.sel.id); if (it) mutate(() => { it.rot = norm((it.rot || 0) + (e.shiftKey ? -15 : 15)); });
+  }
+});
+function switchAud(k){
+  if (k === st.aud) return;
+  st.aud = k; st.sel = null; st.undo = []; st.redo = []; st.barStart = null;
+  if (st.mode !== "move") st.mode = "move", st.placeType = null;
+  document.querySelectorAll("[data-aud]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.aud === k)));
+  history.replaceState(null, "", "#" + k);
+  renderBase(); fit(); renderAll(); updateUndo();
+}
+window.addEventListener("hashchange", () => switchAud(/^#B/i.test(location.hash) ? "B" : "A"));
+
+/* ---------------- Inicio ---------------- */
+document.querySelectorAll("[data-aud]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.aud === st.aud)));
+renderBase(); fit(); renderAll(); updateUndo();
+</script>
+</body>
+</html>
