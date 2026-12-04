@@ -222,6 +222,7 @@ const M = {
   proj: new THREE.MeshStandardMaterial({color: 0xf76707, roughness: .5}),
   beam: new THREE.MeshBasicMaterial({color: 0xffd34d, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending}),
   sr: new THREE.MeshStandardMaterial({color: 0x2f62c9}),
+  wood: new THREE.MeshStandardMaterial({color: 0xd8b27c, roughness: .75, side: THREE.DoubleSide}),
   dimLine: new THREE.LineBasicMaterial({color: 0xffb400, depthTest: false, transparent: true}),
   dimDot: new THREE.MeshBasicMaterial({color: 0xffb400, depthTest: false, transparent: true})
 };
@@ -344,7 +345,8 @@ function buildA(){
     if (row === "A") for (let k = 0; k < 3; k++) list.push({sec: "SR", t: -(.21 + (7 * sw + (k + .5) * .75) / R)});
     pushRow(row, R, lowY(i), list);
   });
-  const up = {AL: [9,11,11,12,12,12,12,12,12,13,13], AI: [0,0,0,7,7,7,8,8,8,9,9], AC: [0,0,9,11,12,13,13,14,14,15,16], AJ: [0,0,0,7,7,7,8,8,9,9,9], AR: [9,11,12,12,12,12,12,12,12,13,13]};
+  // Bloque central de I a P; en Q y R está la cabina de control
+  const up = {AL: [9,11,11,12,12,12,12,12,12,13,13], AI: [0,0,0,7,7,7,8,8,8,9,9], AC: [9,11,12,13,13,14,14,15,16,0,0], AJ: [0,0,0,7,7,7,8,8,9,9,9], AR: [9,11,12,12,12,12,12,12,12,13,13]};
   const upR = k => 28.6 + k * .9, upY = k => 2.75 + k * .45;
   [..."IJKLMNÑOPQR"].forEach((row, k) => {
     const R = upR(k), list = [];
@@ -371,18 +373,26 @@ function buildA(){
     labels.add(label("Acceso escenario", s * 9.6, ST + 3, 8.9));
   });
   // Nivel superior por zonas: [ángulo inicial, ángulo final, primera fila con butacas]
-  // Centro: la fila K es la primera → descanso plano entre H y K. Zonas interiores: acceso público (escalera que baja) en I–K.
-  const LAND = 2.3;
-  [[-W, -.262, 0], [-.262, -.14, 3], [-.14, .14, 2], [.14, .262, 3], [.262, W, 0]].forEach(([t1, t2, k0]) => {
+  // Todas las zonas empiezan en la fila I, detrás del pasillo (descanso) que sigue a la fila H.
+  // Como en las fotos: antepecho de madera al frente de cada bloque y, en las zonas interiores,
+  // el acceso público es una escalera que sube del pasillo al nivel superior, entre muros de madera con remate de listones.
+  const LAND = 2.3, PAR = 1.0, RP = 28.15;
+  [[-W, -.262, 0], [-.262, -.14, 3], [-.14, .14, 0], [.14, .262, 3], [.262, W, 0]].forEach(([t1, t2, k0]) => {
     for (let k = k0; k < 11; k++) root.add(prism(sectorPts(upR(k) - .45, upR(k) + .45, t1, t2, 16), 0, upY(k), M.tier));
-    if (k0 === 2) root.add(prism(sectorPts(28.15, upR(k0) - .45, t1, t2, 16), 0, LAND, M.landing));
-    if (k0 === 3){
-      const R1 = 28.15, R2 = upR(3) - .45, n = 6;
-      for (let j = 0; j < n; j++) root.add(prism(sectorPts(R1 + (R2 - R1) * j / n, R1 + (R2 - R1) * (j + 1) / n, t1, t2, 8), 0, LAND - (j + 1) * (LAND - .3) / n, M.landing));
-      [t1, t2].forEach(t => walls.add(quad(pol(R1, t), pol(R2, t), 0, LAND + 1, 0, upY(3), M.solid)));
-      root.add(quad(pol(R2 - .01, t1 + .01), pol(R2 - .01, t2 - .01), .3, 2.5, .3, 2.5, M.door));
+    if (k0 === 0){
+      root.add(prism(sectorPts(RP - .06, RP, t1 + (t1 > -W ? .004 : 0), t2 - (t2 < W ? .004 : 0), 16), 0, LAND + PAR, M.wood));
+    } else {
+      const R1 = RP, R2 = upR(3) - .45, n = 7, top = upY(3);
+      for (let j = 0; j < n; j++) root.add(prism(sectorPts(R1 + (R2 - R1) * j / n, R1 + (R2 - R1) * (j + 1) / n, t1, t2, 8), 0, LAND + (j + 1) * (top - LAND) / n, M.landing));
+      [t1, t2].forEach(t => {
+        root.add(quad(pol(R1, t), pol(R2, t), 0, LAND + PAR, 0, top + PAR, M.wood));
+        for (let j = 1; j < 14; j++){
+          const r = R1 + (R2 - R1) * j / 14, yb = LAND + PAR + (top - LAND) * j / 14, [x, d] = pol(r, t);
+          root.add(box(x - .02, x + .02, d - .02, d + .02, yb, yb + .45, M.wood));
+        }
+      });
       const [lx, ld] = pol(29.5, (t1 + t2) / 2);
-      labels.add(label("Acceso público ↓", lx, LAND + 1.2, ld));
+      labels.add(label("Acceso público ↑", lx, LAND + 1.6, ld));
     }
   });
   root.add(prism(sectorPts(38.05, RW, -W, W), 0, 7.7, M.tier));
@@ -408,14 +418,19 @@ function buildA(){
   walls.add(quad([-R0 * Math.sin(W), 9.7], [R0 * Math.sin(W), 9.7], ceilY(9.7), wallTop(), ceilY(9.7), wallTop(), M.wall));
   wallPath(walls, arc(RW, -W, W, 40), 0, () => 10.4, M.wall);
   /* --- cabina y proyector --- */
-  root.add(prism(sectorPts(38.05, 38.95, -.12, .12, 8), 7.7, 10.2, M.glass));
-  const pj = box(-.35, .35, 32.75, 33.3, 8.25, 8.6, M.proj); root.add(pj);
+  // Cabina: ocupa el lugar de las filas Q y R del bloque central (frente en R 36.3)
+  root.add(prism(sectorPts(36.3, RW, -.12, .12, 12), 0, 7.7, M.tier));
+  root.add(prism(sectorPts(36.3, 38.95, -.12, .12, 12), 7.7, 9.9, M.glass));
+  const pj = box(-.35, .35, 30.95, 31.5, 8.25, 8.6, M.proj); root.add(pj);
+  // Mesa del proyector al centro (descanso entre H e I)
+  root.add(box(-.6, .6, 21.75, 22.35, LAND + .72, LAND + .76, M.wood));
+  [[-.55, 21.8], [.55, 21.8], [-.55, 22.3], [.55, 22.3]].forEach(([x, d]) => root.add(box(x - .03, x + .03, d - .03, d + .03, LAND, LAND + .72, M.metal)));
   /* --- techo --- */
   const houseCeil = [pol(R0, W), ...lerpPts(pol(R0, W), pol(RW, W), 10).slice(1), ...arc(RW, W, -W, 40).slice(1), ...lerpPts(pol(RW, -W), pol(R0, -W), 10).slice(1)];
   ceil.add(flat(houseCeil, 0, M.ceil, d => ceilY(d)));
   ceil.add(flat([...cyc, [8, 8], [R0 * Math.sin(W), 9.7], [-R0 * Math.sin(W), 9.7], [-8, 8]], wallTop(), M.ceil));
   /* --- haz del proyector (cabina → pantalla) --- */
-  const apex = [0, 8.42, 32.75], sy0 = ST + .4, sy1 = sy0 + 5.6;
+  const apex = [0, 8.42, 30.95], sy0 = ST + .4, sy1 = sy0 + 5.6;
   const corners = [[-5, sy0, 5.62], [5, sy0, 5.62], [5, sy1, 5.62], [-5, sy1, 5.62]];
   const bg = new THREE.BufferGeometry();
   bg.setAttribute("position", new THREE.Float32BufferAttribute([...apex, ...corners.flat()], 3));
@@ -424,7 +439,7 @@ function buildA(){
   /* --- etiquetas --- */
   screen.add(label("Pantalla", 0, sy1 + .5, 5.6));
   labels.add(label("Escenario", 0, 1.4, 9.5), label("Ciclorama", 0, ST + 4.4, .2),
-    label("Cabina de control", 0, 10.8, 33.4), label("Nivel inferior · 305", -7, 2.6, 17), label("Nivel superior · 559", -10, 9, 32));
+    label("Cabina de control", 0, 10.5, 32.2), label("Proyector al centro", 0, LAND + 1.4, 22.05), label("Nivel inferior · 305", -7, 2.6, 17), label("Nivel superior · 559", -10, 9, 32));
   /* --- cotas --- */
   dimLine(dims, [-7.9, ST + .05, 9.75], [7.9, ST + .05, 9.75], "15.80 boca de escena");
   dimLine(dims, [-2.2, ST + .05, 0], [-2.2, ST + .05, 13.2], "13.20");
@@ -442,7 +457,7 @@ function buildA(){
     cams: {
       general: [[-28, 42, 56], [0, 1, 15]],
       escenario: [[0, ST + 1.7, 7.5], [0, 5, 30]],
-      cabina: [[0, 9.2, 32.2], [0, 2.5, 6]],
+      cabina: [[0, 9.1, 31.3], [0, 2.5, 6]],
       arriba: [[0, 70, 17.5], [0, 0, 17.4]]
     },
     legend: [["PI", "Platea izq. / der."], ["PC", "Platea central"], ["AL", "Anfiteatro lateral"], ["AI", "Anfiteatro interior"], ["AC", "Anfiteatro central"], ["FP", "Fila posterior"], ["SR", "Silla de ruedas"]],

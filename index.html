@@ -712,9 +712,9 @@ function buildA(){
     fondoD: x => { const t = (x + 8) / 16; return 1.2 * (1 - 4 * t * (1 - t)); },
     defaultW: 10, minW: 4, maxW: 16,
     positions: [
-      {key: "cabina", label: "Cabina de control", x: 0, d: 32.9, cx: 32.95, ch: 8.4, note: "Desde la cabina, al fondo del nivel superior.",
+      {key: "cabina", label: "Cabina de control", x: 0, d: 31.15, cx: 31.15, ch: 8.4, note: "Desde la ventana de la cabina, al fondo del nivel superior.",
         target: {label: "la pantalla", fondoD: () => 5.6, corteFondo: {x: 5.6, hb: .3}, availH: 6.0, availLabel: "piso de escenario → varas 6.00 m", maxImgW: 10}},
-      {key: "centro", label: "Centro (entre H y K)", x: 0, d: 23.4, cx: 23.4, ch: 3.75, note: "En el eje, entre la fila H de la platea central y la fila K del anfiteatro central."}
+      {key: "centro", label: "Centro (entre H e I)", x: 0, d: 22.05, cx: 22.05, ch: 3.75, note: "En el eje, en el descanso entre la fila H de la platea central y la fila I del anfiteatro central."}
     ],
     corteFondo: {x: .25, hb: .3}
   };
@@ -744,12 +744,12 @@ function buildA(){
     pts.push([21.65, 2.3], [22.7, 2.3]);
     // En el eje: filas I–P del bloque central; detrás, la cabina (ocupa el lugar de Q y R)
     for (let k = 0; k < 9; k++){ pts.push([22.7 + k * .9, 2.75 + k * .45]); pts.push([22.7 + (k + 1) * .9, 2.75 + k * .45]); }
-    pts.push([30.8, 7.25], [33.5, 7.25], [33.5, 0]);
+    pts.push([30.8, 7.6], [33.5, 7.6], [33.5, 0]);
     el("polygon", {class: "ln fillsoft", points: pts.map(p => P(...p)).join(" ")}, g);
     const chair = (x, h) => el("path", {class: "chair", d: `M${P(x + .4, h)}L${P(x + .4, h + .42)}M${P(x + .18, h + .42)}L${P(x + .6, h + .42)}L${P(x + .7, h + .9)}`}, g);
     for (let i = 0; i < 8; i++) chair(14.05 + i * .95 + .15, i * .28);
     for (let k = 0; k < 9; k++) chair(22.7 + k * .9 + .1, 2.75 + k * .45);
-    el("rect", {class: "ln", x: 30.8, y: -10.1, width: 2.7, height: 2.85}, g);
+    el("rect", {class: "ln", x: 30.8, y: -10.1, width: 2.7, height: 2.5}, g);
     txt(g, 32.15, 8.55, "CABINA", .36, "bp-t");
     txt(g, 7.3, 1.2, "ESCENARIO", .48, "bp-h");
     txt(g, 17.8, 3.6, "NIVEL INFERIOR", .42, "bp-t");
@@ -1044,7 +1044,7 @@ const INFO = {
 const VIEWS = {normal: {label: "Butacas", hash: ""}, tech: {label: "Vista técnica", hash: "tecnica"}, audio: {label: "Audio", hash: "audio"}, luces: {label: "Iluminación", hash: "iluminacion"}, video: {label: "Video", hash: "video"}, "3d": {label: "Modelo 3D", hash: "3d"}};
 const EQUIP_VIEWS = ["audio", "luces", "video"];
 // Subir este número cada vez que cambie modelo-3d.html, para que el navegador no use una copia vieja
-const MODEL3D_VERSION = "6";
+const MODEL3D_VERSION = "7";
 
 /* ---------------- Estado ---------------- */
 const state = {aud: "A", view: "normal", sel: null, filter: null, efilter: null, showMon: false,proj: {A: "cabina", B: "techo"}, imgW: {A: MODELS.A.video.defaultW, B: MODELS.B.video.defaultW}};
