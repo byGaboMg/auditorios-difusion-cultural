@@ -222,6 +222,7 @@ const M = {
   proj: new THREE.MeshStandardMaterial({color: 0xf76707, roughness: .5}),
   beam: new THREE.MeshBasicMaterial({color: 0xffd34d, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending}),
   sr: new THREE.MeshStandardMaterial({color: 0x2f62c9}),
+  step: new THREE.MeshStandardMaterial({color: 0xb3a691, roughness: .9}),
   wood: new THREE.MeshStandardMaterial({color: 0xd8b27c, roughness: .75, side: THREE.DoubleSide}),
   dimLine: new THREE.LineBasicMaterial({color: 0xffb400, depthTest: false, transparent: true}),
   dimDot: new THREE.MeshBasicMaterial({color: 0xffb400, depthTest: false, transparent: true})
@@ -375,24 +376,20 @@ function buildA(){
   // Nivel superior por zonas: [ángulo inicial, ángulo final, primera fila con butacas]
   // Todas las zonas empiezan en la fila I, detrás del pasillo (descanso) que sigue a la fila H.
   // Como en las fotos: antepecho de madera al frente de cada bloque y, en las zonas interiores,
-  // el acceso público es una escalera que sube del pasillo al nivel superior, entre muros de madera con remate de listones.
+  // el acceso público es un hueco con escalera que baja del pasillo hacia la puerta.
   const LAND = 2.3, PAR = 1.0, RP = 28.15;
   [[-W, -.262, 0], [-.262, -.14, 3], [-.14, .14, 0], [.14, .262, 3], [.262, W, 0]].forEach(([t1, t2, k0]) => {
     for (let k = k0; k < 11; k++) root.add(prism(sectorPts(upR(k) - .45, upR(k) + .45, t1, t2, 16), 0, upY(k), M.tier));
     if (k0 === 0){
       root.add(prism(sectorPts(RP - .06, RP, t1 + (t1 > -W ? .004 : 0), t2 - (t2 < W ? .004 : 0), 16), 0, LAND + PAR, M.wood));
     } else {
-      const R1 = RP, R2 = upR(3) - .45, n = 7, top = upY(3);
-      for (let j = 0; j < n; j++) root.add(prism(sectorPts(R1 + (R2 - R1) * j / n, R1 + (R2 - R1) * (j + 1) / n, t1, t2, 8), 0, LAND + (j + 1) * (top - LAND) / n, M.landing));
-      [t1, t2].forEach(t => {
-        root.add(quad(pol(R1, t), pol(R2, t), 0, LAND + PAR, 0, top + PAR, M.wood));
-        for (let j = 1; j < 14; j++){
-          const r = R1 + (R2 - R1) * j / 14, yb = LAND + PAR + (top - LAND) * j / 14, [x, d] = pol(r, t);
-          root.add(box(x - .02, x + .02, d - .02, d + .02, yb, yb + .45, M.wood));
-        }
-      });
+      // Hueco del acceso público: escalera que baja del pasillo hasta la puerta
+      const R1 = RP, R2 = upR(3) - .45, n = 8;
+      for (let j = 0; j < n; j++) root.add(prism(sectorPts(R1 + (R2 - R1) * j / n, R1 + (R2 - R1) * (j + 1) / n, t1 + .004, t2 - .004, 8), 0, LAND - (j + 1) * (LAND - .3) / n, j % 2 ? M.landing : M.step));
+      [t1, t2].forEach(t => root.add(quad(pol(R1, t), pol(R2, t), 0, LAND + PAR, 0, upY(3), M.solid)));
+      root.add(quad(pol(R2 - .01, t1 + .01), pol(R2 - .01, t2 - .01), .3, 2.5, .3, 2.5, M.door));
       const [lx, ld] = pol(29.5, (t1 + t2) / 2);
-      labels.add(label("Acceso público ↑", lx, LAND + 1.6, ld));
+      labels.add(label("Acceso público ↓", lx, LAND + 1.2, ld));
     }
   });
   root.add(prism(sectorPts(38.05, RW, -W, W), 0, 7.7, M.tier));
