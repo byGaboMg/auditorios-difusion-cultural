@@ -579,7 +579,8 @@ function buildA(){
   const up = {
     AL: [9,11,11,12,12,12,12,12,12,13,13],
     AI: [0,0,0,7,7,7,8,8,8,9,9],
-    AC: [0,0,9,11,12,13,13,14,14,15,16],
+    // Bloque central de I a P; en Q y R está la cabina de control (más profunda)
+    AC: [9,11,12,13,13,14,14,15,16,0,0],
     AJ: [0,0,0,7,7,7,8,8,9,9,9],
     AR: [9,11,12,12,12,12,12,12,12,13,13]
   };
@@ -606,6 +607,7 @@ function buildA(){
   ].map(([k, name]) => ({k, name, level: LEVEL[k]}));
 
   const R0 = (9.7 + 5.5) / Math.cos(W);
+  const CAB0 = 36.3; // frente de la cabina (radio), justo detrás de la fila P
   function drawBase(g){
     el("path", {class: "house", d: `M${P(8,1.2)}L${P(8,8)}L${pp(R0,W)}L${pp(RW,W)}A${RW} ${RW} 0 0 0 ${pp(RW,-W)}L${pp(R0,-W)}L${P(-8,8)}L${P(-8,1.2)}Q${P(0,-1.2)} ${P(8,1.2)}Z`}, g);
     el("path", {class: "stage", d: `M${P(-8,1.2)}Q${P(0,-1.2)} ${P(8,1.2)}L${P(8,9.7)}L${P(7.9,9.7)}Q${P(0,16.7)} ${P(-7.9,9.7)}L${P(-8,9.7)}Z`}, g);
@@ -618,14 +620,14 @@ function buildA(){
       el("path", {class: "feature", d: sector(C, 28.25, 30.85, t1, t2)}, g);
       for (let r = 28.6; r < 30.7; r += .35) el("path", {class: "tread", d: arcPath(C, r, t1 + .008, t2 - .008)}, g);
     });
-    el("path", {class: "feature", d: sector(C, 37.95, RW, -.12, .12)}, g);
+    el("path", {class: "feature", d: sector(C, CAB0, RW, -.12, .12)}, g);
   }
   function drawLabels(g){
     txt(g, 0, 8.3, "ESCENARIO", .8, "lbl normal-only");
     txt(g, 0, 5.85, "PANTALLA", .34, "lbl-s");
     txt(g, 0, .55, "CICLORAMA", .34, "lbl-s");
     [1, -1].forEach(s => txt(g, s * 6.85, 3.3, "PIERNAS", .3, "lbl-s"));
-    txt(g, 0, 32.82, "CABINA DE CONTROL", .34, "lbl-s");
+    txt(g, 0, 32.0, "CABINA DE CONTROL", .42, "lbl-s");
     [.2, -.2].forEach(t => { const [x, d] = pol(29.55, t); txt(g, x, d + .15, "ACCESO", .3, "lbl-s"); txt(g, x, d - .3, "PÚBLICO", .3, "lbl-s"); });
     for (const [row, R, t] of rowLabels){ const [x, d] = pol(R, t); txt(g, x, d - .15, row, .42, "rowlbl"); }
     txt(g, -15.0, 18.4, "NIVEL INFERIOR", .62, "lbl", {"text-anchor": "end"});
@@ -654,6 +656,8 @@ function buildA(){
     el("circle", {class: "mark", cx: -8.35, cy: -9.1, r: .2}, g);
     note(g, -9.0, 10.6, ["CENTROS DE CARGA"], {fs: .4, anchor: "end"});
     note(g, 12.4, 14.4, ["3 LUGARES PARA SILLA", "DE RUEDAS (frente, fila A)"], {fs: .4});
+    dim(g, -3.4, 30.8, -3.4, 33.5, "≈2.70", {fs: .38});
+    dim(g, -4.35, 31.05, 4.35, 31.05, "≈8.70 cabina", {fs: .38, at: .28});
   }
 
   /* ---- Audio (plano "Sistema de audio") ---- */
@@ -738,14 +742,15 @@ function buildA(){
     const pts = [[13.2, 0]];
     for (let i = 0; i < 8; i++){ pts.push([14.05 + i * .95, i * .28]); pts.push([14.05 + (i + 1) * .95, i * .28]); }
     pts.push([21.65, 2.3], [22.7, 2.3]);
-    for (let k = 0; k < 11; k++){ pts.push([22.7 + k * .9, 2.75 + k * .45]); pts.push([22.7 + (k + 1) * .9, 2.75 + k * .45]); }
-    pts.push([32.6, 7.6], [33.5, 7.6], [33.5, 0]);
+    // En el eje: filas I–P del bloque central; detrás, la cabina (ocupa el lugar de Q y R)
+    for (let k = 0; k < 9; k++){ pts.push([22.7 + k * .9, 2.75 + k * .45]); pts.push([22.7 + (k + 1) * .9, 2.75 + k * .45]); }
+    pts.push([30.8, 7.25], [33.5, 7.25], [33.5, 0]);
     el("polygon", {class: "ln fillsoft", points: pts.map(p => P(...p)).join(" ")}, g);
     const chair = (x, h) => el("path", {class: "chair", d: `M${P(x + .4, h)}L${P(x + .4, h + .42)}M${P(x + .18, h + .42)}L${P(x + .6, h + .42)}L${P(x + .7, h + .9)}`}, g);
     for (let i = 0; i < 8; i++) chair(14.05 + i * .95 + .15, i * .28);
-    for (let k = 0; k < 11; k++) chair(22.7 + k * .9 + .1, 2.75 + k * .45);
-    el("rect", {class: "ln", x: 32.6, y: -10.1, width: .9, height: 2.5}, g);
-    txt(g, 31.6, 8.9, "CABINA", .32, "bp-t");
+    for (let k = 0; k < 9; k++) chair(22.7 + k * .9 + .1, 2.75 + k * .45);
+    el("rect", {class: "ln", x: 30.8, y: -10.1, width: 2.7, height: 2.85}, g);
+    txt(g, 32.15, 8.55, "CABINA", .36, "bp-t");
     txt(g, 7.3, 1.2, "ESCENARIO", .48, "bp-h");
     txt(g, 17.8, 3.6, "NIVEL INFERIOR", .42, "bp-t");
     txt(g, 26.4, 8.6, "NIVEL SUPERIOR", .42, "bp-t");
@@ -758,6 +763,8 @@ function buildA(){
     [-.5, 0, 13, 20.65, 32.9, 33.48].forEach(x => ext(gd, x, 13.3, x, 15.2));
     dim(gd, 9.2, .3, 9.2, 6.3, "6.00 a varas", {fs: .38});
     dim(gd, 11.4, .3, 11.4, 7.8, "7.50 a plafón", {fs: .38});
+    dim(gd, 30.8, 11.3, 33.5, 11.3, "≈2.70 cabina", {fs: .34});
+    [30.8, 33.5].forEach(x => ext(gd, x, 10.2, x, 11.5));
     return el("g", {class: "ev ev-video"}, g);
   }
   return {
